@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WFP Aid Delivery Cycle & Deduplication Dashboard</title>
+    <meta name="description" content="A high-performance dashboard to track beneficiary aid delivery cycles, calculate area-wise completion rates, flag overdue records, and identify duplicates.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="wfp-logo">
+                    <svg viewBox="0 0 100 100" width="40" height="40" fill="currentColor">
+                        <!-- Standard wheat sheaf & ring representing food security / WFP emblem -->
+                        <path d="M50 5C25.1 5 5 25.1 5 50s20.1 45 45 45 45-20.1 45-45S74.9 5 50 5zm0 84C28.5 89 11 71.5 11 50S28.5 11 50 11s39 17.5 39 39-17.5 39-39 39z"/>
+                        <path d="M50 25c-1.7 0-3 1.3-3 3v20.4l-11.7 6.8c-1.5.9-2 2.8-1.1 4.3.9 1.5 2.8 2 4.3 1.1l13-7.5c.9-.5 1.5-1.5 1.5-2.6V28c0-1.7-1.3-3-3-3z"/>
+                        <path d="M60.5 50.5c-.8-1.4-2.6-1.9-4-1.1s-1.9 2.6-1.1 4l4.5 7.8c.6 1 1.6 1.5 2.6 1.5.5 0 1-.1 1.5-.4 1.4-.8 1.9-2.6 1.1-4l-4.6-7.8z"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>WFP Aid Delivery Cycle</h1>
+                    <p class="subtitle">Operations Deduplication & Tracking Hub</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <!-- CSV Uploader Button -->
+                <div class="upload-btn-wrapper">
+                    <button class="btn btn-secondary" id="btn-upload-trigger">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                        </svg>
+                        Upload Custom CSV
+                    </button>
+                    <input type="file" id="csv-file-input" accept=".csv" />
+                </div>
+                <!-- Theme Toggle -->
+                <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle Theme">
+                    <!-- Sun Icon -->
+                    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <!-- Moon Icon -->
+                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Workspace -->
+        <main class="app-main">
+            <!-- Simulation & Control Center -->
+            <section class="control-section glass-panel">
+                <div class="section-title-group">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <h2>Simulation & Filter Console</h2>
+                </div>
+                <div class="control-grid">
+                    <!-- Date Simulator Card -->
+                    <div class="control-item date-simulation-card">
+                        <label for="simulation-today-date">
+                            Simulation "Today" Date
+                            <span class="tooltip-trigger" title="Adjust this date to test status changes. Overdue records are flagged if delivery_date < this date AND status !== 'delivered'.">ⓘ</span>
+                        </label>
+                        <div class="input-with-action">
+                            <input type="date" id="simulation-today-date" name="simulation-today-date">
+                            <button class="btn btn-primary btn-sm" id="btn-reset-date">Latest Date</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Input -->
+                    <div class="control-item">
+                        <label for="search-input">Search Beneficiary</label>
+                        <div class="input-icon-wrapper">
+                            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input type="text" id="search-input" placeholder="Search by name or ID...">
+                        </div>
+                    </div>
+
+                    <!-- Area Selector -->
+                    <div class="control-item">
+                        <label for="area-filter">Geographic Area</label>
+                        <select id="area-filter">
+                            <option value="all">All Operational Areas</option>
+                            <!-- Dynamically loaded -->
+                        </select>
+                    </div>
+
+                    <!-- Status Multi-Selector -->
+                    <div class="control-item">
+                        <label>Delivery Status</label>
+                        <div class="status-button-group" id="status-filter-group">
+                            <button class="status-btn active" data-status="all">All</button>
+                            <button class="status-btn" data-status="delivered">Delivered</button>
+                            <button class="status-btn" data-status="pending">Pending</button>
+                            <button class="status-btn" data-status="overdue">Overdue</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Operational KPI Cards Grid -->
+            <section class="kpi-grid">
+                <!-- Total Beneficiaries Card -->
+                <div class="kpi-card glass-panel" id="kpi-total-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Total Beneficiaries</span>
+                        <div class="kpi-icon icon-blue">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-total-val">0</span>
+                        <span class="kpi-trend neutral" id="kpi-total-trend">Total Registered</span>
+                    </div>
+                </div>
+
+                <!-- Total Delivered Card -->
+                <div class="kpi-card glass-panel" id="kpi-delivered-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Delivered Aid</span>
+                        <div class="kpi-icon icon-emerald">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-delivered-val">0</span>
+                        <span class="kpi-trend positive" id="kpi-delivered-trend">0% Delivered</span>
+                    </div>
+                </div>
+
+                <!-- Global Completion Rate -->
+                <div class="kpi-card glass-panel" id="kpi-completion-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Completion Rate</span>
+                        <div class="kpi-icon icon-violet">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 6v6l4 2"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="kpi-body">
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpi-completion-val">0%</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="kpi-completion-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Pending Card -->
+                <div class="kpi-card glass-panel" id="kpi-pending-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Pending Cycles</span>
+                        <div class="kpi-icon icon-amber">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-pending-val">0</span>
+                        <span class="kpi-trend warning" id="kpi-pending-trend">Awaiting Dispatch</span>
+                    </div>
+                </div>
+
+                <!-- Total Overdue Card -->
+                <div class="kpi-card glass-panel" id="kpi-overdue-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Overdue Deliveries</span>
+                        <div class="kpi-icon icon-rose">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="kpi-body">
+                        <span class="kpi-value" id="kpi-overdue-val">0</span>
+                        <span class="kpi-trend negative" id="kpi-overdue-trend">Requires Attention</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Visualizations & Summaries Grid -->
+            <section class="analytics-grid">
+                <!-- Bar Chart Column -->
+                <div class="chart-container glass-panel">
+                    <div class="chart-header">
+                        <div class="chart-title-group">
+                            <h3>Completion Rate % by Area</h3>
+                            <p class="chart-subtitle">Delivered vs Total aid cycles in registered hubs</p>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="completion-bar-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Area Summary Table Column -->
+                <div class="summary-table-container glass-panel">
+                    <div class="chart-header">
+                        <div class="chart-title-group">
+                            <h3>Area Summary Ledger</h3>
+                            <p class="chart-subtitle">Key performance metrics aggregated by delivery area</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="dashboard-table" id="summary-ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>Area</th>
+                                    <th>Total Beneficiaries</th>
+                                    <th>Delivered</th>
+                                    <th>Pending</th>
+                                    <th>Overdue</th>
+                                    <th>Completion %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-table-body">
+                                <!-- Dynamically populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Detailed Records Explorer Section -->
+            <section class="records-section glass-panel">
+                <div class="records-header">
+                    <div class="records-title-group">
+                        <h3>Detailed Beneficiary Log</h3>
+                        <p class="records-subtitle">Individual record view with conflict & delay alerts</p>
+                    </div>
+                    <div class="records-actions">
+                        <div class="duplicate-filter-toggle">
+                            <input type="checkbox" id="show-duplicates-only">
+                            <label for="show-duplicates-only">⚠️ Show Duplicate Alerts Only</label>
+                        </div>
+                        <div class="pagination-info">
+                            Showing <span id="record-range-start">0</span>-<span id="record-range-end">0</span> of <span id="record-total-count">0</span>
+                        </div>
+                        <div class="pagination-controls">
+                            <button class="btn btn-secondary btn-sm" id="btn-prev-page" disabled>Prev</button>
+                            <button class="btn btn-secondary btn-sm" id="btn-next-page" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Table -->
+                <div class="table-responsive detailed-table-responsive">
+                    <table class="dashboard-table logs-table" id="beneficiary-logs-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="ID">ID <span class="sort-icon"></span></th>
+                                <th class="sortable" data-sort="name">Beneficiary Name <span class="sort-icon"></span></th>
+                                <th class="sortable" data-sort="area">Area <span class="sort-icon"></span></th>
+                                <th class="sortable" data-sort="enrolment_date">Enrolment Date <span class="sort-icon"></span></th>
+                                <th class="sortable" data-sort="delivery_date">Delivery Date <span class="sort-icon"></span></th>
+                                <th class="sortable" data-sort="status">Status <span class="sort-icon"></span></th>
+                                <th>Alerts</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body">
+                            <!-- Loaded Dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 World Food Programme (WFP) Operations Management. Designed for humanitarian delivery tracking & duplicate prevention.</p>
+            <div class="footer-links">
+                <span>System Version: v1.0.4</span>
+                <span class="divider">|</span>
+                <span id="data-status-indicator">Data Source: Somali Beneficiary Synthetic Dataset</span>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>
